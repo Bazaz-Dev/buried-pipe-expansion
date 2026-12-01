@@ -28,6 +28,33 @@
   .ref { font-size: 13px; background: #f0f0f8; padding: 12px; border-left: 4px solid #6b6bb8; }
   .valid { font-size: 13px; background: #f8f0f8; padding: 12px; border-left: 4px solid #b86bb8; }
   .optional { color: #666; font-style: italic; font-size: 12px; }
+
+  @media print {
+    @page { margin: 12mm; }
+    body { margin: 0; background: #fff; color: #000; }
+    .container { max-width: none; width: auto; margin: 0; padding: 0; background: #fff; border-radius: 0; box-shadow: none; }
+    .howto, .ref, .valid, button { display: none !important; }
+    #results { display: block !important; }
+    .section { break-inside: avoid; }
+    .result { background: #fff; }
+    input {
+      width: auto;
+      min-width: 100px;
+      border: 0;
+      background: transparent;
+      padding: 0;
+      margin: 4px 0;
+      color: #000;
+      font: inherit;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+    .error { display: none; }
+    table, tr, td, th { break-inside: avoid; }
+    th { background: #eaeaea !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    canvas { max-width: 100%; height: auto; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    .footer { margin-top: 20px; break-inside: avoid; }
+  }
 </style>
 </head>
 <body>
@@ -92,8 +119,9 @@
   <div><label>Pipeline length L</label><input id="L" type="number" step="any" value="300"><span class="unit">m</span><span class="error" id="e_L"></span></div>
 
   <div>
-    <button onclick="calculate()">Calculate</button>
-    <button onclick="loadExample()">Load Validation Example</button>
+    <button type="button" onclick="calculate()">Calculate</button>
+    <button type="button" onclick="loadExample()">Load Validation Example</button>
+    <button type="button" onclick="printReport()">Print</button>
   </div>
 </div>
 
@@ -115,9 +143,7 @@
     <tr><td>Virtual anchor length L<sub>va</sub> = F<sub>max</sub> / f</td><td id="r_Lva"></td><td>m</td></tr>
     <tr><td>Max axial force at midpoint (both ends free)</td><td id="r_Fmid"></td><td>kN</td></tr>
   </table>
-  <p style="font-size:12px; color:#555;">
-    <b>Note on L<sub>va</sub>:</b> This value assumes zero end restraint (Q = 0). If an end restraint force Q exists, the effective anchor length is (F<sub>max</sub> − Q)/f.
-  </p>
+  <p style="font-size:12px; color:#555;"><b>Note on L<sub>va</sub>:</b> This value assumes zero end restraint (Q = 0). If an end restraint force Q exists, the effective anchor length is (F<sub>max</sub> − Q)/f.</p>
 
   <h3>Axial force distribution — both ends free</h3>
   <p id="distNote"></p>
@@ -148,29 +174,21 @@
 </div>
 
 <!-- ==================== FOOTER ==================== -->
-	<div class="footer">
-		<!-- Mahdi Bazaz Engineering & Software Mark -->
-		<div style="display:inline-flex; align-items:center; gap:10px; font-family:system-ui,-apple-system,sans-serif;">
-		  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="36" height="36" role="img" aria-label="MB Engineering Mark">
-			<!-- Outer Hexagonal Engineering Frame -->
-			<polygon points="60,6 108,33 108,87 60,114 12,87 12,33" 
-					 fill="#0f172a" stroke="#06b6d4" stroke-width="5" stroke-linejoin="round"/>
-			<!-- Subtle Inner Grid Accent -->
-			<line x1="60" y1="14" x2="60" y2="24" stroke="#06b6d4" stroke-width="2.5" stroke-linecap="round"/>
-			<line x1="60" y1="96" x2="60" y2="106" stroke="#06b6d4" stroke-width="2.5" stroke-linecap="round"/>
-			<!-- Monogram 'M' -->
-			<path d="M 30 78 L 30 42 L 45 60 L 60 42 L 60 78" 
-				  fill="none" stroke="#f8fafc" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-			<!-- Monogram 'B' -->
-			<path d="M 69 42 L 83 42 C 90 42 93 46 93 51 C 93 55 90 58 85 59 C 91 60 95 64 95 69 C 95 75 90 78 82 78 L 69 78 Z" 
-				  fill="none" stroke="#06b6d4" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-			<line x1="69" y1="59" x2="85" y2="59" stroke="#06b6d4" stroke-width="5.5" stroke-linecap="round"/>
-		  </svg>
-		  <span style="font-size:13px; font-weight:600; color:#334155; letter-spacing:0.3px;">
-			Mahdi Bazaz &bull; Engineering &amp; Software; | Email: Bazaz.Dev@gmail.com &nbsp;|&nbsp; Version 1.5 &nbsp;|&nbsp; December 2026
-		  </span>
-		</div>
-	</div>
+<div class="footer">
+  <div style="display:inline-flex; align-items:center; gap:10px; font-family:system-ui,-apple-system,sans-serif;">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="36" height="36" role="img" aria-label="MB Engineering Mark">
+      <polygon points="60,6 108,33 108,87 60,114 12,87 12,33" fill="#0f172a" stroke="#06b6d4" stroke-width="5" stroke-linejoin="round"/>
+      <line x1="60" y1="14" x2="60" y2="24" stroke="#06b6d4" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="60" y1="96" x2="60" y2="106" stroke="#06b6d4" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M 30 78 L 30 42 L 45 60 L 60 42 L 60 78" fill="none" stroke="#f8fafc" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 69 42 L 83 42 C 90 42 93 46 93 51 C 93 55 90 58 85 59 C 91 60 95 64 95 69 C 95 75 90 78 82 78 L 69 78 Z" fill="none" stroke="#06b6d4" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <line x1="69" y1="59" x2="85" y2="59" stroke="#06b6d4" stroke-width="5.5" stroke-linecap="round"/>
+    </svg>
+    <span style="font-size:13px; font-weight:600; color:#334155; letter-spacing:0.3px;">
+      Mahdi Bazaz &bull; Engineering &amp; Software; | Email: Bazaz.Dev@gmail.com &nbsp;|&nbsp; Version 1.5 &nbsp;|&nbsp; December 2026
+    </span>
+  </div>
+</div>
 </div>
 
 <script>
@@ -194,7 +212,6 @@ function validate(){
   clearErrors();
   let ok = true;
 
-  // Strictly positive fields
   const positive = ["D","t","E","alpha","SMYS","H","gamma","L"];
   positive.forEach(id => {
     const v = parseFloat(val(id));
@@ -202,22 +219,18 @@ function validate(){
     else if (v <= 0) { showError(id, "Must be > 0."); ok = false; }
   });
 
-  // Friction coefficient (0, 1]
   const mu = parseFloat(val("mu"));
   if (isNaN(mu)) { showError("mu","Enter a number."); ok = false; }
   else if (mu <= 0 || mu > 1) { showError("mu","Must be > 0 and ≤ 1."); ok = false; }
 
-  // Temperature derating factor (0, 1]
   const Tder = parseFloat(val("Tder"));
   if (isNaN(Tder)) { showError("Tder","Enter a number."); ok = false; }
   else if (Tder <= 0 || Tder > 1) { showError("Tder","Must be > 0 and ≤ 1."); ok = false; }
 
-  // Poisson ratio [0, 0.5)
   const nu = parseFloat(val("nu"));
   if (isNaN(nu)) { showError("nu","Enter a number."); ok = false; }
   else if (nu < 0 || nu >= 0.5) { showError("nu","Must be ≥ 0 and < 0.5."); ok = false; }
 
-  // Non-negative fields
   const nonneg = ["Pi","rhop","rhof"];
   nonneg.forEach(id => {
     const v = parseFloat(val(id));
@@ -225,13 +238,11 @@ function validate(){
     else if (v < 0) { showError(id, "Must be ≥ 0."); ok = false; }
   });
 
-  // Temperatures: any numeric value
   ["Ti","Td"].forEach(id => {
     const v = parseFloat(val(id));
     if (isNaN(v)) { showError(id, "Enter a number (may be negative)."); ok = false; }
   });
 
-  // D > 2t
   const D = parseFloat(val("D"));
   const t = parseFloat(val("t"));
   if (!isNaN(D) && !isNaN(t) && t > 0 && D <= 2*t) {
@@ -265,95 +276,92 @@ function loadExample(){
 function calculate(){
   if (!validate()) return;
 
-  const D      = parseFloat(val("D"));
-  const t      = parseFloat(val("t"));
-  const E      = parseFloat(val("E"));
-  const alpha  = parseFloat(val("alpha"));
-  const SMYS   = parseFloat(val("SMYS"));
-  const Tder   = parseFloat(val("Tder"));
-  const Ti     = parseFloat(val("Ti"));
-  const Td     = parseFloat(val("Td"));
-  const Pi     = parseFloat(val("Pi"));
-  const nu     = parseFloat(val("nu"));
-  const rhop   = parseFloat(val("rhop"));
-  const rhof   = parseFloat(val("rhof"));
-  const H      = parseFloat(val("H"));
-  const gamma  = parseFloat(val("gamma"));
-  const mu     = parseFloat(val("mu"));
-  const L      = parseFloat(val("L"));
+  const D = parseFloat(val("D"));
+  const t = parseFloat(val("t"));
+  const E = parseFloat(val("E"));
+  const alpha = parseFloat(val("alpha"));
+  const SMYS = parseFloat(val("SMYS"));
+  const Tder = parseFloat(val("Tder"));
+  const Ti = parseFloat(val("Ti"));
+  const Td = parseFloat(val("Td"));
+  const Pi = parseFloat(val("Pi"));
+  const nu = parseFloat(val("nu"));
+  const rhop = parseFloat(val("rhop"));
+  const rhof = parseFloat(val("rhof"));
+  const H = parseFloat(val("H"));
+  const gamma = parseFloat(val("gamma"));
+  const mu = parseFloat(val("mu"));
+  const L = parseFloat(val("L"));
 
   const dT = Td - Ti;
   const As = Math.PI/4 * (D*D - (D-2*t)*(D-2*t));
   const eps = alpha * dT;
-  const ST = E * eps;                      // Pa (thermal stress)
-  const Fmax = ST * As;                    // N
-  const Sh = (Pi * D) / (2 * t);           // Pa (hoop stress)
-  const SL = Math.abs(ST - nu * Sh);       // Pa (net longitudinal stress)
-  const Sallow = 0.9 * SMYS * Tder;        // Pa
+  const ST = E * eps;
+  const Fmax = ST * As;
+  const Sh = (Pi * D) / (2 * t);
+  const SL = Math.abs(ST - nu * Sh);
+  const Sallow = 0.9 * SMYS * Tder;
 
-  // Peng / CAESAR II simplified axial friction per unit length:
-  //   f = μ · D · g · [ 2·ρs·H + π·ρp·t + π·ρf·D/4 ],  ρs = γ/g
   const g = 9.80665;
-  const rhos = gamma / g;                  // kg/m³ (soil density)
-  const f = mu * D * g * ( 2 * rhos * H + Math.PI * rhop * t + Math.PI * rhof * D / 4 ); // N/m
-
+  const rhos = gamma / g;
+  const f = mu * D * g * ( 2 * rhos * H + Math.PI * rhop * t + Math.PI * rhof * D / 4 );
   const Lva = f > 0 ? Fmax / f : Infinity;
 
-  // Both ends free
   let Fmid;
   if (L >= 2*Lva) Fmid = Fmax;
   else Fmid = f * (L/2);
 
-  // Fill results
-  document.getElementById("r_As").textContent     = As.toExponential(4);
-  document.getElementById("r_dT").textContent     = dT.toFixed(2);
-  document.getElementById("r_eps").textContent    = eps.toExponential(4);
-  document.getElementById("r_ST").textContent     = (ST/1e6).toFixed(2);
-  document.getElementById("r_Fmax").textContent   = (Fmax/1e3).toFixed(2);
-  document.getElementById("r_Sh").textContent     = (Sh/1e6).toFixed(2);
-  document.getElementById("r_SL").textContent     = (SL/1e6).toFixed(2);
+  document.getElementById("r_As").textContent = As.toExponential(4);
+  document.getElementById("r_dT").textContent = dT.toFixed(2);
+  document.getElementById("r_eps").textContent = eps.toExponential(4);
+  document.getElementById("r_ST").textContent = (ST/1e6).toFixed(2);
+  document.getElementById("r_Fmax").textContent = (Fmax/1e3).toFixed(2);
+  document.getElementById("r_Sh").textContent = (Sh/1e6).toFixed(2);
+  document.getElementById("r_SL").textContent = (SL/1e6).toFixed(2);
   document.getElementById("r_Sallow").textContent = (Sallow/1e6).toFixed(2);
-  document.getElementById("r_f").textContent      = (f/1e3).toFixed(3);
-  document.getElementById("r_Lva").textContent    = isFinite(Lva) ? Lva.toFixed(2) : "∞ (no soil friction)";
-  document.getElementById("r_Fmid").textContent   = (Fmid/1e3).toFixed(2);
+  document.getElementById("r_f").textContent = (f/1e3).toFixed(3);
+  document.getElementById("r_Lva").textContent = isFinite(Lva) ? Lva.toFixed(2) : "∞ (no soil friction)";
+  document.getElementById("r_Fmid").textContent = (Fmid/1e3).toFixed(2);
 
   const ok = SL <= Sallow;
   const chk = document.getElementById("r_check");
   chk.textContent = ok ? "OK (S_L ≤ 0.9·S·T)" : "EXCEEDS allowable (S_L > 0.9·S·T)";
   chk.style.color = ok ? "#080" : "#c00";
 
-  // Distribution note
   let note;
   if (L >= 2*Lva) {
-    note = "L (" + L.toFixed(2) + " m) ≥ 2·L_va (" + (2*Lva).toFixed(2) +
-           " m): force rises linearly from 0 at each end to F_max at L_va from each end, and stays at F_max over the central fully-restrained zone.";
+    note = "L (" + L.toFixed(2) + " m) ≥ 2·L_va (" + (2*Lva).toFixed(2) + " m): force rises linearly from 0 at each end to F_max at L_va from each end, and stays at F_max over the central fully-restrained zone.";
   } else {
-    note = "L (" + L.toFixed(2) + " m) < 2·L_va (" + (2*Lva).toFixed(2) +
-           " m): force rises linearly from 0 at each end and meets at the midpoint with value f·L/2 = " +
-           (Fmid/1e3).toFixed(2) + " kN (less than F_max).";
+    note = "L (" + L.toFixed(2) + " m) < 2·L_va (" + (2*Lva).toFixed(2) + " m): force rises linearly from 0 at each end and meets at the midpoint with value f·L/2 = " + (Fmid/1e3).toFixed(2) + " kN (less than F_max).";
   }
   document.getElementById("distNote").textContent = note;
 
   drawChart(L, Lva, Fmax, f);
-
   document.getElementById("results").style.display = "block";
-
   runValidationCheck(Fmax, f, Lva, Fmid);
 }
 
+function printReport(){
+  if (!validate()) {
+    alert("Please correct the input errors before printing.");
+    return;
+  }
+  calculate();
+  window.print();
+}
+
 function runValidationCheck(Fmax, f, Lva, Fmid){
-  // Corrected expected values for v1.3 (L = 300 m, Peng/CAESAR II friction)
-  const expFmax = 743e3;    // N
-  const expf    = 5.85e3;   // N/m
-  const expLva  = 127.1;    // m
-  const expFmid = 743e3;    // N   (L >= 2*Lva, so Fmid = Fmax)
+  const expFmax = 743e3;
+  const expf = 5.85e3;
+  const expLva = 127.1;
+  const expFmid = 743e3;
   const tol = 0.05;
 
   const close = (a,b) => (b !== 0 && isFinite(a)) ? Math.abs(a-b)/Math.abs(b) <= tol : false;
   const parts = [];
   parts.push(close(Fmax, expFmax) ? "✔ F_max matches hand calculation (~743 kN)" : "✘ F_max differs from hand calculation (~743 kN)");
-  parts.push(close(f, expf)       ? "✔ f matches hand calculation (~5.85 kN/m)" : "✘ f differs from hand calculation (~5.85 kN/m)");
-  parts.push(close(Lva, expLva)   ? "✔ L_va matches hand calculation (~127.1 m)" : "✘ L_va differs from hand calculation (~127.1 m)");
+  parts.push(close(f, expf) ? "✔ f matches hand calculation (~5.85 kN/m)" : "✘ f differs from hand calculation (~5.85 kN/m)");
+  parts.push(close(Lva, expLva) ? "✔ L_va matches hand calculation (~127.1 m)" : "✘ L_va differs from hand calculation (~127.1 m)");
   parts.push(close(Fmid, expFmid) ? "✔ F_mid matches hand calculation (~743 kN)" : "✘ F_mid differs from hand calculation (~743 kN)");
 
   const el = document.getElementById("validationStatus");
@@ -372,7 +380,7 @@ function drawChart(L, Lva, Fmax, f){
   const plotH = Hc - padT - padB;
 
   function forceAt(x){
-    const left  = Math.min(x, Lva) * f;
+    const left = Math.min(x, Lva) * f;
     const right = Math.min(L - x, Lva) * f;
     return Math.min(Fmax, left, right, f*L/2);
   }
@@ -382,13 +390,11 @@ function drawChart(L, Lva, Fmax, f){
   const xScale = x => padL + (x/maxX)*plotW;
   const yScale = y => padT + plotH - (y/maxY)*plotH;
 
-  // Axes
   ctx.strokeStyle = "#333"; ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(padL, padT); ctx.lineTo(padL, padT+plotH); ctx.lineTo(padL+plotW, padT+plotH);
   ctx.stroke();
 
-  // Y-axis grid & labels — right-aligned so large numbers don't clip
   ctx.fillStyle = "#333"; ctx.font = "12px Arial";
   ctx.textAlign = "right";
   const nTicks = 5;
@@ -400,7 +406,6 @@ function drawChart(L, Lva, Fmax, f){
     ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(padL+plotW, yy); ctx.stroke();
   }
 
-  // X-axis grid & labels
   ctx.textAlign = "center";
   for (let i=0;i<=nTicks;i++){
     const xx = padL + (i/nTicks)*plotW;
@@ -410,7 +415,6 @@ function drawChart(L, Lva, Fmax, f){
     ctx.beginPath(); ctx.moveTo(xx, padT); ctx.lineTo(xx, padT+plotH); ctx.stroke();
   }
 
-  // Axis titles
   ctx.save();
   ctx.translate(16, padT+plotH/2);
   ctx.rotate(-Math.PI/2);
@@ -421,7 +425,6 @@ function drawChart(L, Lva, Fmax, f){
   ctx.textAlign = "center";
   ctx.fillText("Distance along pipeline x (m)", padL+plotW/2, Hc-10);
 
-  // Curve
   ctx.strokeStyle = "#1e6bb8"; ctx.lineWidth = 2;
   ctx.beginPath();
   const steps = 300;
@@ -433,7 +436,6 @@ function drawChart(L, Lva, Fmax, f){
   }
   ctx.stroke();
 
-  // Plateau shading
   if (L >= 2*Lva && isFinite(Lva)){
     const x1 = xScale(Lva), x2 = xScale(L-Lva), y = yScale(Fmax);
     ctx.fillStyle = "rgba(30,107,184,0.12)";
@@ -445,7 +447,7 @@ function drawChart(L, Lva, Fmax, f){
   }
 
   ctx.fillStyle = "#333";
-  ctx.textAlign = "left";  // reset explicitly
+  ctx.textAlign = "left";
 }
 
 window.addEventListener("load", () => { calculate(); });
