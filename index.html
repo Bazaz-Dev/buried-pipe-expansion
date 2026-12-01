@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buried Steel Pipeline Thermal Expansion Calculator</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; margin: 20px; background: #f7f7f7; color: #222; }
+  h1 { font-size: 22px; text-align: center; font-weight: bold }
+  h2 { font-size: 18px; margin-top: 28px; border-bottom: 2px solid #ccc; padding-bottom: 4px; }
+  h3 { font-size: 15px; margin-top: 16px; color: #333; }
+  .container { max-width: 1000px; margin: auto; background: #fff; padding: 20px 30px; border-radius: 8px; box-shadow: 0 0 8px #ccc; }
+  .section { margin-bottom: 24px; }
+  label { display: inline-block; width: 280px; margin: 4px 0; vertical-align: top; }
+  input { padding: 4px 6px; width: 160px; margin: 4px 0; }
+  .unit { color: #666; font-size: 13px; margin-left: 6px; }
+  button { padding: 8px 18px; font-size: 15px; background: #1e6bb8; color: #fff; border: none; border-radius: 4px; cursor: pointer; margin: 10px 6px 10px 0; }
+  button:hover { background: #15508c; }
+  .error { color: #c00; font-size: 12px; margin-left: 8px; }
+  table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+  th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; font-size: 14px; }
+  th { background: #eaeaea; }
+  .result { background: #eef6ff; }
+  .note { font-size: 13px; color: #444; background: #fff8e1; padding: 10px; border-left: 4px solid #f0b400; margin: 10px 0; }
+  canvas { border: 1px solid #ccc; margin-top: 10px; background: #fff; }
+  .footer { font-size: 10px; color: #777; margin-top: 40px; border-top: 1px solid #ddd; padding-top: 8px; text-align: center; }
+  .howto { font-size: 14px; background: #f0f8f0; padding: 12px; border-left: 4px solid #4caf50; }
+  .ref { font-size: 13px; background: #f0f0f8; padding: 12px; border-left: 4px solid #6b6bb8; }
+  .valid { font-size: 13px; background: #f8f0f8; padding: 12px; border-left: 4px solid #b86bb8; }
+  .optional { color: #666; font-style: italic; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>Buried Steel Pipeline Thermal Expansion Calculation Sheet</h1>
+
+<!-- ==================== HOW TO USE ==================== -->
+<div class="section howto">
+  <h2>How to Use / Purpose</h2>
+  <p><b>What it does:</b> This sheet calculates thermal expansion effects for a straight buried steel pipeline. It computes:</p>
+  <ul>
+    <li>Fully restrained thermal stress and axial force</li>
+    <li>Virtual anchor length (the length needed for soil friction to fully restrain the pipe)</li>
+    <li>Axial force distribution for a "both ends free" condition (zero at ends, maximum at midpoint if the pipe is long enough)</li>
+    <li>Maximum axial force at the midpoint and a longitudinal stress check against the allowable limit, optionally including the Poisson (hoop-stress) effect</li>
+  </ul>
+  <p><b>Usage:</b> Enter pipe geometry, material properties, temperatures, burial depth, and soil parameters, then press <b>Calculate</b>. The results table and axial force distribution chart will update. This tool is intended for <b>preliminary estimation and screening</b>; it does not replace detailed finite-element or code-based stress analysis.</p>
+</div>
+
+<!-- ==================== REFERENCES ==================== -->
+<div class="section ref">
+  <h2>References</h2>
+  <ul>
+    <li><b>ASME B31.8</b> – Gas Transmission and Distribution Piping Systems. Restrained thermal stress \(S_T = E\alpha\Delta T\); restrained-pipe allowable longitudinal stress \(0.9 \cdot S \cdot T\), where \(S\) is SMYS and \(T\) is the temperature derating factor from Table 841.1.8-1 (T = 1.0 for temperatures up to ≈120 °C).</li>
+    <li><b>Peng, L.C. (1978)</b> – "Stress Analysis Methods for Underground Pipe Lines," <i>Pipe Line Industry</i>, April and May 1978. Basis of the axial soil friction model used in CAESAR II: \(f = \mu D \left[ 2\rho_s H + \pi\rho_p t + \pi\rho_f \tfrac{D}{4} \right] g\).</li>
+    <li><b>Hexagon / CAESAR II documentation</b> – Soil model based on Peng's formulation, including virtual anchor length and maximum slippage concepts.</li>
+    <li><b>ALA/ASCE Guidelines</b> – Guidelines for the Design of Buried Steel Pipe (bi-linear soil spring model; reference for more advanced analysis).</li>
+    <li><b>PRCI</b> – Pipeline Research Council International guidelines on buried-pipe anchor length.</li>
+  </ul>
+  <p class="note"><b>Disclaimer:</b> This calculation sheet is for preliminary estimation only. The stress check uses \(T = 1.0\) by default (valid up to ≈120 °C); for higher design temperatures, apply the appropriate \(T\) factor from ASME B31.8 Table 841.1.8-1. The friction model is a simplified (Peng/CAESAR II) formulation and does not capture bi-linear soil springs, soil heterogeneity, or local effects at bends and tie-ins. Results must be verified by a qualified engineer and shall not replace detailed stress analysis per the governing code.</p>
+</div>
+
+<!-- ==================== INPUTS ==================== -->
+<div class="section">
+  <h2>1. Input Data</h2>
+
+  <h3>Pipe Geometry &amp; Material</h3>
+  <div><label>Outer diameter D</label><input id="D" type="number" step="any" value="0.3239"><span class="unit">m</span><span class="error" id="e_D"></span></div>
+  <div><label>Wall thickness t</label><input id="t" type="number" step="any" value="0.008"><span class="unit">m</span><span class="error" id="e_t"></span></div>
+  <div><label>Elastic modulus E</label><input id="E" type="number" step="any" value="200e9"><span class="unit">Pa</span><span class="error" id="e_E"></span></div>
+  <div><label>Expansion coefficient α</label><input id="alpha" type="number" step="any" value="1.17e-5"><span class="unit">1/°C</span><span class="error" id="e_alpha"></span></div>
+  <div><label>SMYS (yield strength) S</label><input id="SMYS" type="number" step="any" value="360e6"><span class="unit">Pa</span><span class="error" id="e_SMYS"></span></div>
+  <div><label>Temperature derating factor T <span class="optional">(default 1.0)</span></label><input id="Tder" type="number" step="any" value="1.0"><span class="unit">–</span><span class="error" id="e_Tder"></span></div>
+
+  <h3>Temperatures</h3>
+  <div><label>Installation temperature T<sub>i</sub></label><input id="Ti" type="number" step="any" value="10"><span class="unit">°C</span><span class="error" id="e_Ti"></span></div>
+  <div><label>Design temperature T<sub>d</sub></label><input id="Td" type="number" step="any" value="50"><span class="unit">°C</span><span class="error" id="e_Td"></span></div>
+
+  <h3>Optional Operating Pressure &amp; Weights</h3>
+  <div><label>Internal pressure P<sub>i</sub> <span class="optional">(optional, default 0)</span></label><input id="Pi" type="number" step="any" value="0"><span class="unit">Pa</span><span class="error" id="e_Pi"></span></div>
+  <div><label>Poisson ratio ν <span class="optional">(default 0.3)</span></label><input id="nu" type="number" step="any" value="0.3"><span class="unit">–</span><span class="error" id="e_nu"></span></div>
+  <div><label>Pipe density ρ<sub>p</sub> <span class="optional">(default 7850)</span></label><input id="rhop" type="number" step="any" value="7850"><span class="unit">kg/m³</span><span class="error" id="e_rhop"></span></div>
+  <div><label>Fluid density ρ<sub>f</sub> <span class="optional">(gas≈0, water≈1000)</span></label><input id="rhof" type="number" step="any" value="0"><span class="unit">kg/m³</span><span class="error" id="e_rhof"></span></div>
+
+  <h3>Burial &amp; Soil</h3>
+  <div><label>Burial depth H (cover)</label><input id="H" type="number" step="any" value="1.2"><span class="unit">m</span><span class="error" id="e_H"></span></div>
+  <div><label>Soil unit weight γ</label><input id="gamma" type="number" step="any" value="18000"><span class="unit">N/m³</span><span class="error" id="e_gamma"></span></div>
+  <div><label>Pipe–soil friction coefficient μ</label><input id="mu" type="number" step="any" value="0.4"><span class="unit">–</span><span class="error" id="e_mu"></span></div>
+
+  <h3>Pipeline Length</h3>
+  <div><label>Pipeline length L</label><input id="L" type="number" step="any" value="300"><span class="unit">m</span><span class="error" id="e_L"></span></div>
+
+  <div>
+    <button onclick="calculate()">Calculate</button>
+    <button onclick="loadExample()">Load Validation Example</button>
+  </div>
+</div>
+
+<!-- ==================== RESULTS ==================== -->
+<div class="section result" id="results" style="display:none;">
+  <h2>2. Results</h2>
+  <table>
+    <tr><th>Quantity</th><th>Value</th><th>Unit</th></tr>
+    <tr><td>Cross-sectional area A<sub>s</sub></td><td id="r_As"></td><td>m²</td></tr>
+    <tr><td>Temperature change ΔT = T<sub>d</sub> − T<sub>i</sub></td><td id="r_dT"></td><td>°C</td></tr>
+    <tr><td>Thermal strain ε = αΔT</td><td id="r_eps"></td><td>–</td></tr>
+    <tr><td>Fully restrained thermal stress S<sub>T</sub> = EαΔT</td><td id="r_ST"></td><td>MPa</td></tr>
+    <tr><td>Fully restrained axial force F<sub>max</sub> = S<sub>T</sub>·A<sub>s</sub></td><td id="r_Fmax"></td><td>kN</td></tr>
+    <tr><td>Hoop stress S<sub>h</sub> = P<sub>i</sub>D / (2t)</td><td id="r_Sh"></td><td>MPa</td></tr>
+    <tr><td>Net longitudinal stress S<sub>L</sub> = |S<sub>T</sub> − ν·S<sub>h</sub>|</td><td id="r_SL"></td><td>MPa</td></tr>
+    <tr><td>Allowable longitudinal stress 0.9·S·T</td><td id="r_Sallow"></td><td>MPa</td></tr>
+    <tr><td>Stress check (S<sub>L</sub> ≤ 0.9·S·T)</td><td id="r_check"></td><td>–</td></tr>
+    <tr><td>Unit-length soil friction f (Peng/CAESAR II)</td><td id="r_f"></td><td>kN/m</td></tr>
+    <tr><td>Virtual anchor length L<sub>va</sub> = F<sub>max</sub> / f</td><td id="r_Lva"></td><td>m</td></tr>
+    <tr><td>Max axial force at midpoint (both ends free)</td><td id="r_Fmid"></td><td>kN</td></tr>
+  </table>
+  <p style="font-size:12px; color:#555;">
+    <b>Note on L<sub>va</sub>:</b> This value assumes zero end restraint (Q = 0). If an end restraint force Q exists, the effective anchor length is (F<sub>max</sub> − Q)/f.
+  </p>
+
+  <h3>Axial force distribution — both ends free</h3>
+  <p id="distNote"></p>
+  <canvas id="chart" width="900" height="320"></canvas>
+</div>
+
+<!-- ==================== VALIDATION ==================== -->
+<div class="section valid">
+  <h2>3. Hand-Calculation Check (Regression Check)</h2>
+  <p>This section is intended to confirm that the code implementation is consistent with a manual calculation using the same formulas. <b>It is not independent validation</b> against third-party test data or standard worked examples. Press <b>Load Validation Example</b>, then <b>Calculate</b>; the outputs should match the expected values below within rounding tolerance (5 %).</p>
+  <table>
+    <tr><th>Input / Output</th><th>Value</th></tr>
+    <tr><td>D, t, E, α</td><td>0.3239 m, 0.008 m, 200 GPa, 1.17×10⁻⁵ /°C</td></tr>
+    <tr><td>S, T</td><td>360 MPa, 1.0</td></tr>
+    <tr><td>T<sub>i</sub>, T<sub>d</sub>, ΔT</td><td>10 °C, 50 °C, 40 °C</td></tr>
+    <tr><td>P<sub>i</sub>, ν</td><td>0 Pa, 0.3</td></tr>
+    <tr><td>ρ<sub>p</sub>, ρ<sub>f</sub></td><td>7850 kg/m³, 0 kg/m³</td></tr>
+    <tr><td>H, γ, μ</td><td>1.2 m, 18 000 N/m³, 0.4</td></tr>
+    <tr><td>L</td><td><b>300 m</b> (chosen so that L ≥ 2·L<sub>va</sub>)</td></tr>
+    <tr><td>Expected A<sub>s</sub></td><td>≈ 7.94×10⁻³ m²</td></tr>
+    <tr><td>Expected S<sub>T</sub></td><td>≈ 93.6 MPa</td></tr>
+    <tr><td>Expected F<sub>max</sub></td><td>≈ 743 kN</td></tr>
+    <tr><td>Expected f (Peng/CAESAR II)</td><td>≈ 5.85 kN/m</td></tr>
+    <tr><td>Expected L<sub>va</sub></td><td>≈ 127.1 m (&lt; L/2 = 150 m)</td></tr>
+    <tr><td>Expected F<sub>mid</sub> (L ≥ 2·L<sub>va</sub>)</td><td>≈ 743 kN (= F<sub>max</sub>)</td></tr>
+  </table>
+  <p id="validationStatus"></p>
+</div>
+
+<!-- ==================== FOOTER ==================== -->
+<div class="footer">
+  Prepared by Mahdi Bazzaz Nobari &nbsp;|&nbsp; Email: bazazmahdi7@gmail.com &nbsp;|&nbsp; Version 1.4 &nbsp;|&nbsp; November 2026
+</div>
+
+</div>
+
+<script>
+const ids = ["D","t","E","alpha","SMYS","Tder","Ti","Td","Pi","nu","rhop","rhof","H","gamma","mu","L"];
+
+function val(id){ return document.getElementById(id).value.trim(); }
+
+function clearErrors(){
+  ids.forEach(id => {
+    const el = document.getElementById("e_"+id);
+    if (el) el.textContent = "";
+  });
+}
+
+function showError(id, msg){
+  const el = document.getElementById("e_"+id);
+  if (el) el.textContent = msg;
+}
+
+function validate(){
+  clearErrors();
+  let ok = true;
+
+  // Strictly positive fields
+  const positive = ["D","t","E","alpha","SMYS","H","gamma","L"];
+  positive.forEach(id => {
+    const v = parseFloat(val(id));
+    if (isNaN(v)) { showError(id, "Enter a number."); ok = false; }
+    else if (v <= 0) { showError(id, "Must be > 0."); ok = false; }
+  });
+
+  // Friction coefficient (0, 1]
+  const mu = parseFloat(val("mu"));
+  if (isNaN(mu)) { showError("mu","Enter a number."); ok = false; }
+  else if (mu <= 0 || mu > 1) { showError("mu","Must be > 0 and ≤ 1."); ok = false; }
+
+  // Temperature derating factor (0, 1]
+  const Tder = parseFloat(val("Tder"));
+  if (isNaN(Tder)) { showError("Tder","Enter a number."); ok = false; }
+  else if (Tder <= 0 || Tder > 1) { showError("Tder","Must be > 0 and ≤ 1."); ok = false; }
+
+  // Poisson ratio [0, 0.5)
+  const nu = parseFloat(val("nu"));
+  if (isNaN(nu)) { showError("nu","Enter a number."); ok = false; }
+  else if (nu < 0 || nu >= 0.5) { showError("nu","Must be ≥ 0 and < 0.5."); ok = false; }
+
+  // Non-negative fields
+  const nonneg = ["Pi","rhop","rhof"];
+  nonneg.forEach(id => {
+    const v = parseFloat(val(id));
+    if (isNaN(v)) { showError(id, "Enter a number."); ok = false; }
+    else if (v < 0) { showError(id, "Must be ≥ 0."); ok = false; }
+  });
+
+  // Temperatures: any numeric value
+  ["Ti","Td"].forEach(id => {
+    const v = parseFloat(val(id));
+    if (isNaN(v)) { showError(id, "Enter a number (may be negative)."); ok = false; }
+  });
+
+  // D > 2t
+  const D = parseFloat(val("D"));
+  const t = parseFloat(val("t"));
+  if (!isNaN(D) && !isNaN(t) && t > 0 && D <= 2*t) {
+    showError("t", "Wall thickness must be < D/2.");
+    ok = false;
+  }
+
+  return ok;
+}
+
+function loadExample(){
+  document.getElementById("D").value = 0.3239;
+  document.getElementById("t").value = 0.008;
+  document.getElementById("E").value = 200e9;
+  document.getElementById("alpha").value = 1.17e-5;
+  document.getElementById("SMYS").value = 360e6;
+  document.getElementById("Tder").value = 1.0;
+  document.getElementById("Ti").value = 10;
+  document.getElementById("Td").value = 50;
+  document.getElementById("Pi").value = 0;
+  document.getElementById("nu").value = 0.3;
+  document.getElementById("rhop").value = 7850;
+  document.getElementById("rhof").value = 0;
+  document.getElementById("H").value = 1.2;
+  document.getElementById("gamma").value = 18000;
+  document.getElementById("mu").value = 0.4;
+  document.getElementById("L").value = 300;
+  calculate();
+}
+
+function calculate(){
+  if (!validate()) return;
+
+  const D      = parseFloat(val("D"));
+  const t      = parseFloat(val("t"));
+  const E      = parseFloat(val("E"));
+  const alpha  = parseFloat(val("alpha"));
+  const SMYS   = parseFloat(val("SMYS"));
+  const Tder   = parseFloat(val("Tder"));
+  const Ti     = parseFloat(val("Ti"));
+  const Td     = parseFloat(val("Td"));
+  const Pi     = parseFloat(val("Pi"));
+  const nu     = parseFloat(val("nu"));
+  const rhop   = parseFloat(val("rhop"));
+  const rhof   = parseFloat(val("rhof"));
+  const H      = parseFloat(val("H"));
+  const gamma  = parseFloat(val("gamma"));
+  const mu     = parseFloat(val("mu"));
+  const L      = parseFloat(val("L"));
+
+  const dT = Td - Ti;
+  const As = Math.PI/4 * (D*D - (D-2*t)*(D-2*t));
+  const eps = alpha * dT;
+  const ST = E * eps;                      // Pa (thermal stress)
+  const Fmax = ST * As;                    // N
+  const Sh = (Pi * D) / (2 * t);           // Pa (hoop stress)
+  const SL = Math.abs(ST - nu * Sh);       // Pa (net longitudinal stress)
+  const Sallow = 0.9 * SMYS * Tder;        // Pa
+
+  // Peng / CAESAR II simplified axial friction per unit length:
+  //   f = μ · D · g · [ 2·ρs·H + π·ρp·t + π·ρf·D/4 ],  ρs = γ/g
+  const g = 9.80665;
+  const rhos = gamma / g;                  // kg/m³ (soil density)
+  const f = mu * D * g * ( 2 * rhos * H + Math.PI * rhop * t + Math.PI * rhof * D / 4 ); // N/m
+
+  const Lva = f > 0 ? Fmax / f : Infinity;
+
+  // Both ends free
+  let Fmid;
+  if (L >= 2*Lva) Fmid = Fmax;
+  else Fmid = f * (L/2);
+
+  // Fill results
+  document.getElementById("r_As").textContent     = As.toExponential(4);
+  document.getElementById("r_dT").textContent     = dT.toFixed(2);
+  document.getElementById("r_eps").textContent    = eps.toExponential(4);
+  document.getElementById("r_ST").textContent     = (ST/1e6).toFixed(2);
+  document.getElementById("r_Fmax").textContent   = (Fmax/1e3).toFixed(2);
+  document.getElementById("r_Sh").textContent     = (Sh/1e6).toFixed(2);
+  document.getElementById("r_SL").textContent     = (SL/1e6).toFixed(2);
+  document.getElementById("r_Sallow").textContent = (Sallow/1e6).toFixed(2);
+  document.getElementById("r_f").textContent      = (f/1e3).toFixed(3);
+  document.getElementById("r_Lva").textContent    = isFinite(Lva) ? Lva.toFixed(2) : "∞ (no soil friction)";
+  document.getElementById("r_Fmid").textContent   = (Fmid/1e3).toFixed(2);
+
+  const ok = SL <= Sallow;
+  const chk = document.getElementById("r_check");
+  chk.textContent = ok ? "OK (S_L ≤ 0.9·S·T)" : "EXCEEDS allowable (S_L > 0.9·S·T)";
+  chk.style.color = ok ? "#080" : "#c00";
+
+  // Distribution note
+  let note;
+  if (L >= 2*Lva) {
+    note = "L (" + L.toFixed(2) + " m) ≥ 2·L_va (" + (2*Lva).toFixed(2) +
+           " m): force rises linearly from 0 at each end to F_max at L_va from each end, and stays at F_max over the central fully-restrained zone.";
+  } else {
+    note = "L (" + L.toFixed(2) + " m) < 2·L_va (" + (2*Lva).toFixed(2) +
+           " m): force rises linearly from 0 at each end and meets at the midpoint with value f·L/2 = " +
+           (Fmid/1e3).toFixed(2) + " kN (less than F_max).";
+  }
+  document.getElementById("distNote").textContent = note;
+
+  drawChart(L, Lva, Fmax, f);
+
+  document.getElementById("results").style.display = "block";
+
+  runValidationCheck(Fmax, f, Lva, Fmid);
+}
+
+function runValidationCheck(Fmax, f, Lva, Fmid){
+  // Corrected expected values for v1.3 (L = 300 m, Peng/CAESAR II friction)
+  const expFmax = 743e3;    // N
+  const expf    = 5.85e3;   // N/m
+  const expLva  = 127.1;    // m
+  const expFmid = 743e3;    // N   (L >= 2*Lva, so Fmid = Fmax)
+  const tol = 0.05;
+
+  const close = (a,b) => (b !== 0 && isFinite(a)) ? Math.abs(a-b)/Math.abs(b) <= tol : false;
+  const parts = [];
+  parts.push(close(Fmax, expFmax) ? "✔ F_max matches hand calculation (~743 kN)" : "✘ F_max differs from hand calculation (~743 kN)");
+  parts.push(close(f, expf)       ? "✔ f matches hand calculation (~5.85 kN/m)" : "✘ f differs from hand calculation (~5.85 kN/m)");
+  parts.push(close(Lva, expLva)   ? "✔ L_va matches hand calculation (~127.1 m)" : "✘ L_va differs from hand calculation (~127.1 m)");
+  parts.push(close(Fmid, expFmid) ? "✔ F_mid matches hand calculation (~743 kN)" : "✘ F_mid differs from hand calculation (~743 kN)");
+
+  const el = document.getElementById("validationStatus");
+  el.innerHTML = parts.join("<br>");
+  el.style.color = parts.every(p => p.startsWith("✔")) ? "#080" : "#c00";
+}
+
+function drawChart(L, Lva, Fmax, f){
+  const canvas = document.getElementById("chart");
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, Hc = canvas.height;
+  ctx.clearRect(0,0,W,Hc);
+
+  const padL = 80, padR = 20, padT = 30, padB = 55;
+  const plotW = W - padL - padR;
+  const plotH = Hc - padT - padB;
+
+  function forceAt(x){
+    const left  = Math.min(x, Lva) * f;
+    const right = Math.min(L - x, Lva) * f;
+    return Math.min(Fmax, left, right, f*L/2);
+  }
+
+  const maxX = L;
+  const maxY = Math.max(Fmax, 1);
+  const xScale = x => padL + (x/maxX)*plotW;
+  const yScale = y => padT + plotH - (y/maxY)*plotH;
+
+  // Axes
+  ctx.strokeStyle = "#333"; ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padL, padT); ctx.lineTo(padL, padT+plotH); ctx.lineTo(padL+plotW, padT+plotH);
+  ctx.stroke();
+
+  // Y-axis grid & labels — right-aligned so large numbers don't clip
+  ctx.fillStyle = "#333"; ctx.font = "12px Arial";
+  ctx.textAlign = "right";
+  const nTicks = 5;
+  for (let i=0;i<=nTicks;i++){
+    const yy = padT + plotH - (i/nTicks)*plotH;
+    const valY = (i/nTicks)*maxY/1e3;
+    ctx.fillText(valY.toFixed(0), padL - 8, yy+4);
+    ctx.strokeStyle = "#eee";
+    ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(padL+plotW, yy); ctx.stroke();
+  }
+
+  // X-axis grid & labels
+  ctx.textAlign = "center";
+  for (let i=0;i<=nTicks;i++){
+    const xx = padL + (i/nTicks)*plotW;
+    const valX = (i/nTicks)*maxX;
+    ctx.fillText(valX.toFixed(0), xx, padT+plotH+16);
+    ctx.strokeStyle = "#f4f4f4";
+    ctx.beginPath(); ctx.moveTo(xx, padT); ctx.lineTo(xx, padT+plotH); ctx.stroke();
+  }
+
+  // Axis titles
+  ctx.save();
+  ctx.translate(16, padT+plotH/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.textAlign = "center";
+  ctx.fillText("Axial force (kN)", 0, 0);
+  ctx.restore();
+
+  ctx.textAlign = "center";
+  ctx.fillText("Distance along pipeline x (m)", padL+plotW/2, Hc-10);
+
+  // Curve
+  ctx.strokeStyle = "#1e6bb8"; ctx.lineWidth = 2;
+  ctx.beginPath();
+  const steps = 300;
+  for (let i=0;i<=steps;i++){
+    const x = (i/steps)*L;
+    const F = forceAt(x);
+    const px = xScale(x), py = yScale(F);
+    if (i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+  }
+  ctx.stroke();
+
+  // Plateau shading
+  if (L >= 2*Lva && isFinite(Lva)){
+    const x1 = xScale(Lva), x2 = xScale(L-Lva), y = yScale(Fmax);
+    ctx.fillStyle = "rgba(30,107,184,0.12)";
+    ctx.fillRect(x1, y, x2-x1, padT+plotH - y);
+
+    ctx.fillStyle = "#1e6bb8";
+    ctx.textAlign = "center";
+    ctx.fillText("Fully restrained zone (F = F_max)", (x1+x2)/2, y-8);
+  }
+
+  ctx.fillStyle = "#333";
+  ctx.textAlign = "left";  // reset explicitly
+}
+
+window.addEventListener("load", () => { calculate(); });
+</script>
+</body>
+</html>
